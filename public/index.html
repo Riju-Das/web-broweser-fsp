@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Simple Web Browser</title>
+    <link rel="stylesheet" href="styles.css" />
+</head>
+
+<body>
+    <div class="page-shell">
+        <div class="app-container">
+            <header class="app-header">
+                <div class="app-title-wrap">
+                    <div class="app-dot red"></div>
+                    <div class="app-dot amber"></div>
+                    <div class="app-dot green"></div>
+                    <h1>Simple Web Browser</h1>
+                </div>
+            </header>
+
+            <section class="controls">
+                <form id="browser-form">
+                    <div class="address-bar">
+                        <span class="address-icon">🌐</span>
+                        <input type="text" id="url-input" name="url"
+                            placeholder="Enter a URL, e.g. example.com or https://example.com" autocomplete="off" />
+                    </div>
+                    <button type="submit" id="go-button">Go</button>
+                </form>
+                <div class="hint-text">Tip: you can type either example.com or https://example.com</div>
+                <div id="error-message" class="error" aria-live="polite"></div>
+            </section>
+
+            <section class="viewer">
+                <iframe id="page-frame" title="Fetched web page"></iframe>
+            </section>
+        </div>
+    </div>
+
+    <script>
+        const form = document.getElementById('browser-form');
+        const urlInput = document.getElementById('url-input');
+        const errorMessage = document.getElementById('error-message');
+        const frame = document.getElementById('page-frame');
+        const goButton = document.getElementById('go-button');
+
+        function setLoading(isLoading) {
+            if (isLoading) {
+                goButton.disabled = true;
+                goButton.textContent = 'Loading...';
+                frame.srcdoc = '<p style="padding:1rem;font-family:system-ui;">Loading...</p>';
+            } else {
+                goButton.disabled = false;
+                goButton.textContent = 'Go';
+            }
+        }
+
+        form.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const url = urlInput.value.trim();
+            errorMessage.textContent = '';
+
+            if (!url) {
+                errorMessage.textContent = 'Please enter a URL.';
+                frame.srcdoc = '';
+                return;
+            }
+
+            setLoading(true);
+
+            try {
+                const response = await fetch('/api/fetch?url=' + encodeURIComponent(url));
+                if (!response.ok) {
+                    const data = await response.json().catch(() => ({}));
+                    const message = data.error || 'Failed to load the page.';
+                    throw new Error(message);
+                }
+
+                const html = await response.text();
+                frame.srcdoc = html;
+            } catch (err) {
+                console.error(err);
+                errorMessage.textContent = err.message || 'An unexpected error occurred.';
+                frame.srcdoc = '';
+            } finally {
+                setLoading(false);
+            }
+        });
+    </script>
+</body>
+
+</html>
